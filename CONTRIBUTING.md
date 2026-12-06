@@ -111,6 +111,8 @@ G6 叶盒按[任务清单](TASKS.md#保留分片清单)登记势、域版本、�
 
 [基础 CI](.github/workflows/lean.yml)在 GitHub 托管环境以只读仓库权限运行，执行默认构建、随包源码校验和本次新增或改动的任务交付验收。正式验收使用维护者控制的基线。仓库确定后将实际审阅账号登记到 `CODEOWNERS`，并在主分支启用所需审阅与检查。[代码所有者说明](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)
 
+GitHub 托管的 Lean 验收作业最长运行 330 分钟。旧的 PR 检查若因超时取消，维护者进入 **Actions → Lean build → Run workflow**，选择 `main`，填写 PR 编号和当前完整提交 SHA。重放会先核对合并快照中的 PR 提交，再运行同一套改动验收。大型 G6 证书还可按独立重放模块由多台托管 runner 并行检查，再以整根 `BatchComparison` 和传递公理检查作为合并依据。 [Lean 验收工作流](.github/workflows/lean.yml)
+
 任务证明和生产证书放在非默认的 `FivePointEnergyTasks` 库。普通 PR、数值分片 PR 和整势汇总的重放范围，以及提交前的时间与内存预算，见[数值验证实现指南](Schwartz五点能量相变_Lean数值验证实现指南.md#pr-与发布的重放范围)。
 
 项目代码的发布许可和球面几何源码来源见许可登记。 [发布许可登记](Vendor/SOURCE.md#发布许可)
