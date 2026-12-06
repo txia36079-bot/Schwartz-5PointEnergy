@@ -109,6 +109,8 @@ python -B scripts/g6/shard_manifest.py retained g4 root0 --region A --json
 2. **自己的 GitHub fork。** 可在 fork 的 **Actions** 页面启用工作流，然后把任务分支向自己 fork 的默认分支开一个 Draft PR。确认 **base repository** 是自己的 fork，随后在 PR 的 **Checks** 查看 **Lean build / build**。普通 PR 构建公共数学、题面、检查器和小样本。改动具名分片、G6 批次清单或相应的 Lean 交付文件时，Actions 自动选择对应 `--slice` 验收。改动整项交付文件时，执行整项验收。G6 整势覆盖随汇总模块的 PR 验收。 [Lean 工作流](.github/workflows/lean.yml)
 3. **提交到本仓库。** PR 打开或任务分支更新后，打开 PR 的 **Checks → Lean build / build** 查看结果。失败时查看日志，修复后推送到同一分支。若显示 **Awaiting approval**，由本仓库有写权限的维护者批准运行。绿色检查表示当前提交通过该工作流，最终合并由维护者审阅决定。 [GitHub 的 fork 工作流批准规则](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/approve-runs-from-forks)
 
+4. **超时重放。** 在原 PR 记录超时的 Actions 运行链接和当前提交 SHA，由维护者按该提交发起云端重放。 [云端验收规则](CONTRIBUTING.md#公共接口审阅)
+
 ### 大模型执行数值任务
 
 接到数值任务后，先参考已有解析策略，用现成证书、代表闭域或少量多项式做一次简短复核。检查因式分解、对称性、单调性或凸性是否能让一个通用引理覆盖多组系数、多项式或闭盒。根据现有证据估计可省下的独立不等式、终端叶或重放开销，并指出仍需验证的范围。在投入较长的证明搜索或批量生成证书前，主动在当前对话询问认领者：「你希望先探索可复用的通用解析证明，还是沿现有归约直接实现数值证书？」根据复核结果给出简短建议。认领者已明确偏好时直接按其选择执行。登记照常进行，等待答复时先核对题面、直接依赖和现有验收入口。 [原文策略调整表](docs/Schwartz五点能量相变_数值证明策略调整.md) · [已有证书跨势复核](执行说明/G6.md#现有闭子树的跨势复核)

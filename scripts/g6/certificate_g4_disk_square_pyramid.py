@@ -41,7 +41,7 @@ def disk_clip(box):
     return ((lower, *axis[1:]), *result)
 
 
-def determinant_weights(box, xyz, bases):
+def determinant_weights(box, xyz, bases, *, degree=4):
     if box[0][0] <= 0 or box[1][3] >= 0 or box[3][2] <= 0:
         return None
     ring = tuple(bases[core.PAIR_INDEX[i, j]] for i, j in combinations(core.RING, 2))
@@ -91,19 +91,22 @@ def determinant_weights(box, xyz, bases):
             sum(xyz[i][k][1] for i in (1, 3)) + (D if k == 2 else 0))[1], D)
             for k in range(3)),
     )
-    k1 = ring_lo**2 + 2 * ring_lo * D + 3 * D**2
-    k2 = cross_lo**2 + 4 * cross_lo * D + 12 * D**2
+    def cofactor(t, lower):
+        return sum((i + 1) * (t * D)**i * lower**(degree - 2 - i) for i in range(degree - 1))
+
+    k1 = cofactor(1, ring_lo)
+    k2 = cofactor(2, cross_lo)
     grid = 64
     total_axial = sum(axial)
-    denominator = 8 * k2 * axis_lo + 12 * D**3 + 3 * k1 * (4 * total_axial - centroid)
+    denominator = 8 * k2 * axis_lo + 3 * degree * D**(degree - 1) + 3 * k1 * (4 * total_axial - centroid)
     if denominator <= 0:
         return None
     weight = grid * 12 * k1 * total_axial // denominator + 1
     if weight > grid:
         return None
     a = 8 * k2 * frame
-    c = 4 * D**3 * grid + k1 * (4 * (grid - weight) * frame - grid * centroid)
-    if a * c > 4096 * grid * D**6:
+    c = degree * D**(degree - 1) * grid + k1 * (4 * (grid - weight) * frame - grid * centroid)
+    if a * c > (degree * 2**degree)**2 * grid * D**(2 * (degree - 1)):
         return Fraction(frame, D), Fraction(weight, grid)
     return None
 
