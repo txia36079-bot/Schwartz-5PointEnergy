@@ -1,5 +1,6 @@
 module
 
+public import FivePointEnergy.Tasks.G6.DeterminantShape
 public import FivePointEnergy.Tasks.G6.GroupedOppositeBound
 public import FivePointEnergy.Tasks.G6.TightFrameReplay
 import all FivePointEnergy.Tasks.G6.TightFrameReplay
@@ -21,6 +22,7 @@ inductive Bound
   | firstMoment (contact : ℚ)
   | secondMoment (contact : ℚ)
   | grouped (p q adjacent : ℚ)
+  | determinant (frame weight : ℚ)
 
 def Bound.check (p : PotentialId) (b : Block) : Bound → Bool
   | .exclude k => RectangularExclusion.check k b
@@ -28,6 +30,7 @@ def Bound.check (p : PotentialId) (b : Block) : Bound → Bool
   | .firstMoment t => TightPairMoments.checkAt .first p b t
   | .secondMoment t => TightFrameReplay.checkAt p b t
   | .grouped north₁ north₂ adjacent => GroupedOppositeBound.check p b north₁ north₂ adjacent
+  | .determinant f η => DeterminantShape.check p b f η
 
 private theorem bound_sound {p : PotentialId} (b : Block) (c : Bound) (h : c.check p b = true) : StrictOnBlock p b := by
   cases c with
@@ -36,6 +39,7 @@ private theorem bound_sound {p : PotentialId} (b : Block) (c : Bound) (h : c.che
   | firstMoment => exact TightPairMoments.soundAt .first p h
   | secondMoment => exact TightFrameReplay.soundAt p h
   | grouped => exact GroupedOppositeBound.sound p h
+  | determinant => exact DeterminantShape.sound p h
 
 inductive Certificate
   | split (axis : Fin 7) (lower upper : Certificate)
