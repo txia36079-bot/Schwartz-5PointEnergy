@@ -81,10 +81,7 @@ private theorem coeff_cast (p : PotentialId) (b : Block) (f η : ℚ) :
     (c.2.1 : ℝ) = shapeC p (ringLower b) f (ringCentroidUpper b) η ∧
     (c.2.2 : ℝ) = shapeD p (ringLower b) (crossLower b) (halfLengthSqBounds b).1
       (axialUpper b) (ringCentroidUpper b) η := by
-  simp only [coefficients, shapeA, shapeC, shapeD, Rat.cast_add, Rat.cast_sub, Rat.cast_mul,
-    Rat.cast_max, Rat.cast_inv, Rat.cast_ofNat, Rat.cast_zero, Rat.cast_one,
-    potentialCofactorQ_cast, slopeQ_cast]
-  exact ⟨rfl, rfl, rfl⟩
+  simp [coefficients, shapeA, shapeC, shapeD, potentialCofactorQ_cast, slopeQ_cast]
 
 private theorem no_zero_shape_any (p : PotentialId) {b : Block} {x : Configuration}
     (hx : Contains b x) (hd : parametersOf x ∈ p.domain)
