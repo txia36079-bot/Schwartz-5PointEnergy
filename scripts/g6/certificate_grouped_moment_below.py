@@ -4,6 +4,8 @@ from argparse import ArgumentParser
 from collections import Counter
 from fractions import Fraction
 from functools import lru_cache
+from itertools import combinations
+from math import isqrt
 from pathlib import Path
 
 import certificate_g4_square_pyramid as core
@@ -16,6 +18,84 @@ GROUPS = (((0, 4), (2, 4)), ((1, 4), (3, 4)), ((0, 1), (0, 3), (1, 2), (2, 3)))
 OPPOSITE = ((0, 2), (1, 3))
 CUTOFFS = {'g3': Fraction(13,8), 'g6': Fraction(43,32), 'g10Sharp': Fraction(39,32)}
 
+
+
+def _tangent_cofactor(n, t, u):
+    return sum((j + 1) * (u ** (n - j)) * (t ** j) for j in range(n + 1))
+
+
+def _pot_cofactor(pot, t, u):
+    if pot == 'g3': return _tangent_cofactor(1, t, u)
+    if pot == 'g4': return _tangent_cofactor(2, t, u)
+    if pot == 'g5Flat': return _tangent_cofactor(3, t, u)
+    if pot == 'g6': return _tangent_cofactor(4, t, u)
+    if pot == 'g10Sharp': return _tangent_cofactor(8, t, u) + 13 * _tangent_cofactor(3, t, u) + 68
+    raise ValueError(pot)
+
+
+def _slope_at(pot, b):
+    if pot == 'g3': return 3 * b**2
+    if pot == 'g4': return 4 * b**3
+    if pot == 'g5Flat': return 5 * b**4 - 25
+    if pot == 'g6': return 6 * b**5
+    if pot == 'g10Sharp': return 10 * b**9 + 65 * b**4 + 136 * b
+    raise ValueError(pot)
+
+
+def determinant_shape(pot, box, xyz, bases):
+    if box[0][0] <= 0 or box[1][3] >= 0 or box[3][2] <= 0:
+        return None
+    ring_lo = min(bases[core.PAIR_INDEX[i, j]][0] for i, j in combinations(core.RING, 2))
+    cross_lo = min(bases[core.PAIR_INDEX[min(i, j), max(i, j)]][0] for i in (0, 2) for j in core.RING)
+    if ring_lo * 2 < D or cross_lo * 2 < 3 * D:
+        return None
+    pole = bases[core.PAIR_INDEX[0, 2]]
+    axis_lo = (4 * D - pole[1]) // 4
+    axis_hi = core.ceil_div(4 * D - pole[0], 4)
+    if axis_lo <= 0:
+        return None
+    differences, axial = [], []
+    for j in core.RING:
+        left = bases[core.PAIR_INDEX[0, j]]
+        right = bases[core.PAIR_INDEX[min(2, j), max(2, j)]]
+        delta = left[0] - right[1], left[1] - right[0]
+        differences.append(delta)
+        axial.append(min(D, core.ceil_div(core.square(*delta)[1], 16 * axis_lo)))
+    det = 0
+    for i, j in combinations(range(3), 2):
+        prod_lo, prod_hi = core.product(differences[i], differences[j])
+        axial_lo = prod_lo // (16 * (axis_lo if prod_lo < 0 else axis_hi))
+        axial_hi = core.ceil_div(prod_hi, 16 * (axis_lo if prod_hi > 0 else axis_hi))
+        lo, hi = bases[core.PAIR_INDEX[core.RING[i], core.RING[j]]]
+        projected_lo = (lo - 2 * D) // 2 - axial_hi
+        projected_hi = core.ceil_div(hi - 2 * D, 2) - axial_lo
+        det += (D - axial[i]) * (D - axial[j]) - core.square(projected_lo, projected_hi)[1]
+    if det <= 0:
+        return None
+    disc = max(0, 9 * D**2 - 4 * det)
+    rt = isqrt(disc)
+    rt += rt**2 < disc
+    f = Fraction((3 * D - rt) // 2, D)
+    if f <= 0 or f > Fraction(3, 2):
+        return None
+    r_lo, c_lo, R_lo, Z_hi = Fraction(ring_lo, D), Fraction(cross_lo, D), Fraction(axis_lo, D), Fraction(sum(axial), D)
+    ring_pts = [xyz[1], xyz[3], ((0, 0), (0, 0), (D, D))]
+    Q_hi = Fraction(sum(core.square(
+        sum(p[k][0] for p in ring_pts),
+        sum(p[k][1] for p in ring_pts)
+    )[1] for k in range(3)), D**2)
+    k1 = _pot_cofactor(pot, 1, r_lo)
+    k2 = _pot_cofactor(pot, 2, c_lo)
+    s0, s1, s2 = _slope_at(pot, 0), _slope_at(pot, 1), _slope_at(pot, 2)
+    A = 4 * s0 + 8 * k2 * f
+    if A <= 0:
+        return None
+    for eta in (Fraction(1, 16), Fraction(2, 16), Fraction(4, 16), Fraction(6, 16), Fraction(8, 16), Fraction(12, 16), Fraction(1, 64)):
+        C = s1 + k1 * (4 * (1 - eta) * f - Q_hi)
+        D_val = 8 * k2 * R_lo - 3 * max(Fraction(0), k1 * (4 * (1 / eta - 1) * Z_hi + Q_hi) - s1)
+        if D_val > 0 and A * C > (2 * s2) ** 2:
+            return (f, eta)
+    return None
 
 def tree_for(potential, root):
     original = POTENTIALS[potential.lower()]
@@ -82,7 +162,11 @@ def tree_for(potential, root):
         if margin>0:
             return method,margin
         margin2,method2=grouped_margin(xyz,bases)
-        return method2 if margin2>0 else (), max(margin,margin2)
+        if margin2>0:
+            return method2,margin2
+        if w := determinant_shape(potential, box, xyz, bases):
+            return ('determinant', *w), 0
+        return (), max(margin,margin2)
 
     @lru_cache(maxsize=10000)
     def analyze(box):
